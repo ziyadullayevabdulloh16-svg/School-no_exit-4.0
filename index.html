@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>School: No Exit 4.0 (Mukammal 3D Versiya)</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            overflow: hidden;
+            background: #000;
+            color: #fff;
+        }
+        #crosshair {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            width: 8px;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.85);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 10;
+            transition: transform 0.1s;
+        }
+        #hud {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 16px 22px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            pointer-events: none;
+            z-index: 10;
+        }
+        .hud-panel {
+            background: rgba(10, 13, 20, 0.88);
+            border: 1px solid rgba(76, 201, 240, 0.25);
+            padding: 12px 18px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+        }
+        .floor-text {
+            font-size: 20px;
+            font-weight: 800;
+            color: #4cc9f0;
+            letter-spacing: 1px;
+        }
+        .room-text {
+            font-size: 14px;
+            color: #e9ecef;
+            margin-top: 2px;
+        }
+        .stamina-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .stamina-bg {
+            width: 140px;
+            height: 8px;
+            background: #2b2d42;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        #stamina-bar {
+            width: 100%;
+            height: 100%;
+            background: #06d6a0;
+            transition: background 0.2s;
+        }
+        #battery-bar {
+            width: 100%;
+            height: 100%;
+            background: #ffd166;
+        }
+        .mission-head {
+            color: #f72585;
+            font-weight: bold;
+            font-size: 16px;
+            margin-bottom: 4px;
+        }
+        .mission-body {
+            font-size: 13px;
+            color: #f8f9fa;
+            max-width: 340px;
+            line-height: 1.4;
+        }
+        #inventory-bar {
+            position: fixed;
+            bottom: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+            z-index: 10;
+            pointer-events: none;
+        }
+        .inv-slot {
+            background: rgba(12, 15, 22, 0.85);
+            border: 1px solid #343a40;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 12px;
+            color: #6c757d;
+            font-weight: bold;
+        }
+        .inv-slot.collected {
+            border-color: #06d6a0;
+            color: #06d6a0;
+            background: rgba(6, 214, 160, 0.12);
+        }
+        #prompt {
+            position: fixed;
+            bottom: 22%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.9);
+            border: 1px solid #ffd166;
+            color: #ffd166;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-size: 15px;
+            font-weight: bold;
+            display: none;
+            z-index: 15;
+        }
+        #hiding-overlay {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle, transparent 35%, rgba(0,0,0,0.96) 85%);
+            display: none;
+            align-items: flex-end;
+            justify-content: center;
+            padding-bottom: 14%;
+            z-index: 12;
+            pointer-events: none;
+        }
+        #toast {
+            position: fixed;
+            top: 115px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(6, 214, 160, 0.95);
+            color: #0b0c10;
+            padding: 10px 24px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 15px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            z-index: 20;
+            pointer-events: none;
+        }
+        #danger-vignette {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            box-shadow: inset 0 0 120px rgba(247, 37, 133, 0);
+            transition: box-shadow 0.2s;
+            z-index: 5;
+        }
+        #map-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(8, 10, 15, 0.96);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 25;
+        }
+        .map-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 180px);
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .map-cell {
+            background: #1b1f27;
+            border: 1px solid #343a40;
+            padding: 10px;
+            border-radius: 6px;
+            text-align: center;
+            font-size: 12px;
+        }
+        .map-cell.current {
+            border-color: #4cc9f0;
+            background: #163242;
+        }
+        .map-cell.target {
+            border-color: #f72585;
+            box-shadow: 0 0 12px rgba(247, 37, 133, 0.6);
+        }
+        .screen {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at center, #161922 0%, #07080b 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            z-index: 30;
+            padding: 20px;
+        }
+        h1 {
+            font-size: 44px;
+            color: #f72585;
+            text-shadow: 0 0 25px rgba(247, 37, 133, 0.7);
+            margin-bottom: 12px;
+        }
+        .desc {
+            max-width: 650px;
+            color: #adb5bd;
+            line-height: 1.6;
+            margin-bottom: 20px;
+            font-size: 15px;
+        }
+        .diff-row {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 22px;
+        }
+        .diff-btn {
+            background: #1f242d;
+            border: 1px solid #495057;
+            padding: 10px 22px;
+            font-size: 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            color: #fff;
+        }
+        .diff-btn.active {
+            background: #4cc9f0;
+            color: #000;
+            border-color: #4cc9f0;
+            font-weight: bold;
+        }
+        .keys-box {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 14px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 14px 24px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            font-size: 14px;
+        }
+        .k {
+            background: #2b303a;
+            color: #ffd166;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        button#start-btn, #end-screen button {
+            background: #f72585;
+            color: #fff;
+            border: none;
+            padding: 15px 42px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        button#start-btn:hover {
+            background: #b5179e;
+            transform: scale(1.05);
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+
+<div id="danger-vignette"></div>
+<div id="crosshair"></div>
+<div id="hiding-overlay"><span style="background:rgba(0,0,0,0.8);padding:8px 18px;border-radius:8px;border:1px solid #4cc9f0;color:#4cc9f0;">SHKAF ICHIDA YASHIRINGANSIZ — Chiqish uchun [E]</span></div>
+
+<div id="hud">
+    <div class="hud-panel">
+        <div class="floor-text" id="hud-floor">1-QAVAT</div>
+        <div class="room-text" id="hud-room">Markaziy Yo'lak</div>
+        <div class="stamina-row">
+            <span style="font-size: 12px; color: #adb5bd; width: 52px;">Quvvat:</span>
+            <div class="stamina-bg"><div id="stamina-bar"></div></div>
+            <span style="font-size: 12px; color: #ffd166;" id="hud-progress">0/6</span>
+        </div>
+        <div class="stamina-row" style="margin-top: 6px;">
+            <span style="font-size: 12px; color: #adb5bd; width: 52px;">Fonar:</span>
+            <div class="stamina-bg"><div id="battery-bar"></div></div>
+        </div>
+    </div>
+
+    <div class="hud-panel" style="text-align: right;">
+        <div class="mission-head" id="hud-m-title">1-MISSIYA</div>
+        <div class="mission-body" id="hud-m-desc">Yuklanmoqda...</div>
+        <div style="font-size: 11px; color: #4cc9f0; margin-top: 6px;">[M] Xarita | [F] Fonar | [E] Harakat / Yashirinish</div>
+    </div>
+</div>
+
+<div id="inventory-bar">
+    <div class="inv-slot" id="inv-0">⚡ Generator</div>
+    <div class="inv-slot" id="inv-1">🔑 Kod: 7392</div>
+    <div class="inv-slot" id="inv-2">🧪 Eritma</div>
+    <div class="inv-slot" id="inv-3">🗝️ Darvoza Kaliti</div>
+    <div class="inv-slot" id="inv-4">🔕 Signalizatsiya</div>
+</div>
+
+<div id="prompt">[E] Tekshirish</div>
+<div id="toast">Xabar</div>
+
+<div id="map-modal">
+    <h2 style="color: #4cc9f0;">3D MAKTAB XARITASI (2 QAVAT, 20 XONA)</h2>
+    <p style="font-size: 13px; color: #adb5bd; margin-top: 4px;">Yopish uchun [M] bosing. Qizil ramka — joriy missiya xonasi.</p>
+    <h3 style="color: #ffd166; font-size: 14px; margin-top: 16px;">2-QAVAT (201 - 210 Xonalar)</h3>
+    <div class="map-grid" id="map-f2"></div>
+    <h3 style="color: #06d6a0; font-size: 14px; margin-top: 16px;">1-QAVAT (101 - 110 Xonalar)</h3>
+    <div class="map-grid" id="map-f1"></div>
+</div>
+
+<div id="start-screen" class="screen">
+    <h1>SCHOOL: NO EXIT 4.0</h1>
+    <p class="desc">
+        Har bir xonasi o'ziga xos jihozlangan 20 xonali 3D maktab. O'qituvchidan qoching, shkaflarga yashirining, batareya quvvatini tejang va barcha 6 ta missiyani bajarib ozodlikka chiqing!
+    </p>
+    <div class="diff-row">
+        <button class="diff-btn" data-diff="easy">OSON</button>
+        <button class="diff-btn active" data-diff="normal">O'RTA</button>
+        <button class="diff-btn" data-diff="hard">QIYIN</button>
+    </div>
+    <div class="keys-box">
+        <div><span class="k">W A S D</span> Yurish</div>
+        <div><span class="k">SICHQONCHA</span> Qarash</div>
+        <div><span class="k">SHIFT</span> Yugurish</div>
+        <div><span class="k">E</span> Obyekt / Shkaf / Zina</div>
+        <div><span class="k">F</span> Fonar
